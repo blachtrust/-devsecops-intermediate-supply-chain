@@ -1,0 +1,46 @@
+name: Supply Chain Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches:  [main]
+  workflow_dispatch: 
+
+permissions:
+  contents:  read
+
+jobs:
+  check:
+    run-on: ubuntu-latest
+    timeout-mainutes: 15
+    steps:
+      -  name: Checkout code
+         uses: actions/checkout@v7
+         with: 
+           persist-credentials: false
+      -  name: Choose Python
+         uses: actions/setup-python@v7
+         with:
+           python-version:  '3.13'
+      -  name: Install app and run tests
+         run: |
+           python -m venv .venv
+           .venv/bin/python -m pip install -r requirements.txt 
+           .venv/bin/python -m unittest discover -v
+           .venv/bin/python -m pip freeze > resolved-dependencies.txt
+      -  name: Install audit and SBOM tools
+         run:  |
+           python -m venv .tools
+           .tool/bin/python  -m pip install pip-audit cyclonedx-bom
+      -  name: Create CycloneDX SBOM
+         run:  |
+           .tools/bin/cyclonedx-py environment .venv --output-formate  JSON  --output-file  sbom.cdx.json
+      -  name:  Upload SBOM
+         uses:  actions/upload-artifact@v7
+         with:
+           name:  python-sbom
+           path:  sbom.cdx.json
+           if-no-files-found:  error
+      -  name:  Audit resolved dependencies
+         run:  .tools/bin/pip-audit  -r resolved-dependencies.txt
+    

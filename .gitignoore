@@ -1,0 +1,10 @@
+.venv/
+.tools/
+__pycache__/
+*.pyc
+*.key
+*.sig
+*.backup
+resolved-dependencies.txt
+sbom.cdx.json
+app.py.sha256
